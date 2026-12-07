@@ -1,13 +1,14 @@
 package com.checkers.net;
 
-import com.checkers.core.GameEngine;
-import com.checkers.core.PlayerColor;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
+
+import com.checkers.core.GameEngine;
+import com.checkers.core.PlayerColor;
 
 public class CheckersServer {
     private final int port;
@@ -25,7 +26,6 @@ public class CheckersServer {
             while (!serverSocket.isClosed()) {
                 Socket s1 = serverSocket.accept();
                 ClientConnection white = new ClientConnection(s1);
-                white.send("WELCOME WHITE");
                 white.send("WAITING");
 
                 Socket s2 = serverSocket.accept();
