@@ -1,199 +1,192 @@
+# Diagram klas — spięta architektura (`com.checkers.core` + `com.checkers.net`)
+
+Dokument opisuje kompletną strukturę klas silnika gry oraz warstwy sieciowej po integracji w Iteracji 1.
+
+## Diagram klas
+
+```mermaid
 classDiagram
-    direction TB
-
-    namespace com_checkers_net {
-        class CheckersServer {
-            -int port
-            -Supplier~GameEngine~ engineSupplier
-            -ExecutorService pool
-            -ServerSocket serverSocket
-            +CheckersServer(int port, Supplier~GameEngine~ engineSupplier)
-            +start() void
-            +stop() void
-            -listenClient(GameSession session, PlayerColor color, ClientConnection conn) void
-            +main(String[] args)$ void
-        }
-
-        class GameSession {
-            -GameEngine engine
-            -ClientConnection whitePlayer
-            -ClientConnection blackPlayer
-            -Object lock
-            -boolean closed
-            +GameSession(GameEngine engine, ClientConnection whitePlayer, ClientConnection blackPlayer)
-            +start() void
-            +handleCommand(PlayerColor player, String line) void
-            +handleDisconnect(PlayerColor disconnectedPlayer) void
-            -sendTo(PlayerColor player, String message) void
-        }
-
-        class ClientConnection {
-            -Socket socket
-            -BufferedReader in
-            -PrintWriter out
-            -Object sendLock
-            +ClientConnection(Socket socket)
-            +readLine() String
-            +send(String message) void
-            +close() void
-        }
-
-        class CheckersClient {
-            -String host
-            -int port
-            -PlayerColor myColor
-            -PlayerColor currentTurn
-            +CheckersClient(String host, int port)
-            +start() void
-            -listenToServer(BufferedReader serverIn) void
-            -handleServerMessage(String line) void
-            -printTurnPrompt() void
-            +main(String[] args)$ void
-        }
-
-        class ConsoleBoardRenderer {
-            <<Utility>>
-            +render(String serializedBoard)$ String
-        }
+    %% --- Warstwa sieciowa (com.checkers.net) ---
+    class CheckersServer {
+        -port: int
+        -engineSupplier: Supplier~GameEngine~
+        -pool: ExecutorService
+        -serverSocket: ServerSocket
+        +start() void
+        +stop() void
+        -listenClient(GameSession, PlayerColor, ClientConnection) void
+        +main(String[])$ void
     }
 
-    namespace com_checkers_core {
-        class GameEngine {
-            <<interface>>
-            +startNewGame() void
-            +getCurrentTurn() PlayerColor
-            +getBoardSnapshot() BoardSnapshot
-            +applyMove(PlayerColor player, Move move) MoveResult
-        }
-
-        class CheckersEngine {
-            <<Facade>>
-            -Board board
-            -MoveValidator moveValidator
-            -PlayerColor currentTurn
-            +CheckersEngine()
-            +CheckersEngine(Board customBoard, PlayerColor startingTurn)
-            +startNewGame() void
-            +getCurrentTurn() PlayerColor
-            +getBoardSnapshot() BoardSnapshot
-            +applyMove(PlayerColor player, Move move) MoveResult
-        }
-
-        class MoveValidator {
-            +validate(Board board, PlayerColor currentTurn, PlayerColor player, Move move) MoveValidationResult
-        }
-
-        class Board {
-            <<Information Expert>>
-            +int SIZE$
-            -Field[][] fields
-            +setupInitialPieces() void
-            +clear() void
-            +isWithinBounds(int row, int col) boolean
-            +isDarkSquare(int row, int col) boolean
-            +isEmpty(int row, int col) boolean
-            +hasPieceOfColor(int row, int col, PlayerColor color) boolean
-            +getPieceAt(int row, int col) Piece
-            +placePiece(int row, int col, Piece piece) void
-            +removePiece(int row, int col) void
-            +movePiece(Position from, Position to) void
-        }
-
-        class Field {
-            -int row
-            -int col
-            -boolean dark
-            -Piece piece
-            +isDark() boolean
-            +isEmpty() boolean
-            +getPiece() Piece
-            +setPiece(Piece piece) void
-        }
-
-        class Piece {
-            -PlayerColor color
-            -PieceType type
-            +getColor() PlayerColor
-            +getType() PieceType
-            +setType(PieceType type) void
-            +toSymbol() char
-        }
-
-        class PieceType {
-            <<enumeration / Strategy>>
-            MAN
-            +validate(Board board, PlayerColor player, Position from, Position to)* MoveValidationResult
-        }
-
-        class BoardSnapshot {
-            <<interface>>
-            +pieceAt(int row, int col) char
-            +serialize() String
-        }
-
-        class ArrayBoardSnapshot {
-            <<Snapshot>>
-            -char[][] grid
-            +ArrayBoardSnapshot(Board board)
-            +pieceAt(int row, int col) char
-            +serialize() String
-        }
-
-        class PlayerColor {
-            <<enumeration>>
-            WHITE
-            BLACK
-        }
-
-        class Position {
-            -int row
-            -int col
-            +fromNotation(String notation)$ Position
-            +toNotation() String
-        }
-
-        class Move {
-            -Position from
-            -Position to
-            +fromNotation(String moveText)$ Move
-        }
-
-        class MoveResult {
-            -boolean valid
-            -BoardSnapshot board
-            -PlayerColor nextTurn
-            -String reason
-            +valid(BoardSnapshot board, PlayerColor nextTurn)$ MoveResult
-            +invalid(String reason)$ MoveResult
-        }
+    class GameSession {
+        -engine: GameEngine
+        -whitePlayer: ClientConnection
+        -blackPlayer: ClientConnection
+        -lock: Object
+        -closed: boolean
+        +start() void
+        +handleCommand(PlayerColor, String) void
+        +handleDisconnect(PlayerColor) void
+        -sendTo(PlayerColor, String) void
     }
 
-    %% Relacje sieciowe
+    class ClientConnection {
+        -socket: Socket
+        -in: BufferedReader
+        -out: PrintWriter
+        -sendLock: Object
+        +readLine() String
+        +send(String) void
+        +close() void
+    }
+
+    class CheckersClient {
+        -host: String
+        -port: int
+        -myColor: PlayerColor
+        -currentTurn: PlayerColor
+        +start() void
+        -listenToServer(BufferedReader) void
+        -handleServerMessage(String) void
+        -printTurnPrompt() void
+        +main(String[])$ void
+    }
+
+    class ConsoleBoardRenderer {
+        +render(String)$ String
+    }
+
+    %% --- Silnik gry (com.checkers.core) ---
+    class GameEngine {
+        <<interface>>
+        +startNewGame() void
+        +getCurrentTurn() PlayerColor
+        +getBoardSnapshot() BoardSnapshot
+        +applyMove(PlayerColor, Move) MoveResult
+    }
+
+    class CheckersEngine {
+        -board: Board
+        -moveValidator: MoveValidator
+        -currentTurn: PlayerColor
+        +startNewGame() void
+        +getCurrentTurn() PlayerColor
+        +getBoardSnapshot() BoardSnapshot
+        +applyMove(PlayerColor, Move) MoveResult
+    }
+
+    class MoveValidator {
+        +validate(Board, PlayerColor, PlayerColor, Move) MoveValidationResult
+    }
+
+    class Board {
+        +SIZE: int$
+        -fields: Field[][]
+        +setupInitialPieces() void
+        +clear() void
+        +isWithinBounds(int, int) boolean
+        +isDarkSquare(int, int) boolean
+        +isEmpty(int, int) boolean
+        +hasPieceOfColor(int, int, PlayerColor) boolean
+        +getPieceAt(int, int) Piece
+        +placePiece(int, int, Piece) void
+        +removePiece(int, int) void
+        +movePiece(Position, Position) void
+    }
+
+    class Field {
+        -row: int
+        -col: int
+        -dark: boolean
+        -piece: Piece
+        +isDark() boolean
+        +isEmpty() boolean
+        +getPiece() Piece
+        +setPiece(Piece) void
+    }
+
+    class Piece {
+        -color: PlayerColor
+        -type: PieceType
+        +getColor() PlayerColor
+        +getType() PieceType
+        +setType(PieceType) void
+        +toSymbol() char
+    }
+
+    class PieceType {
+        <<enumeration>>
+        MAN
+        +validate(Board, PlayerColor, Position, Position) MoveValidationResult
+    }
+
+    class BoardSnapshot {
+        <<interface>>
+        +pieceAt(int, int) char
+        +serialize() String
+    }
+
+    class ArrayBoardSnapshot {
+        -grid: char[][]
+        +pieceAt(int, int) char
+        +serialize() String
+    }
+
+    class PlayerColor {
+        <<enumeration>>
+        WHITE
+        BLACK
+    }
+
+    class Position {
+        -row: int
+        -col: int
+        +fromNotation(String)$ Position
+        +toNotation() String
+    }
+
+    class Move {
+        -from: Position
+        -to: Position
+        +fromNotation(String)$ Move
+    }
+
+    class MoveResult {
+        -valid: boolean
+        -board: BoardSnapshot
+        -nextTurn: PlayerColor
+        -reason: String
+        +valid(BoardSnapshot, PlayerColor)$ MoveResult
+        +invalid(String)$ MoveResult
+    }
+
+    %% --- Relacje sieciowe ---
     CheckersServer ..> GameSession : creates
     CheckersServer ..> ClientConnection : creates
-    CheckersServer ..> CheckersEngine : instantiates in main()
-    GameSession --> "1" GameEngine : uses interface
-    GameSession --> "2" ClientConnection : white & black
-    GameSession ..> Move : parses notation
+    CheckersServer ..> CheckersEngine : instantiates
+    GameSession --> GameEngine : delegates rules
+    GameSession --> ClientConnection : manages 2 players
+    GameSession ..> Move : parses
     GameSession ..> MoveResult : handles
-    CheckersClient ..> ConsoleBoardRenderer : renders board
+    CheckersClient ..> ConsoleBoardRenderer : formats board
     CheckersClient --> PlayerColor
     CheckersClient ..> ClientConnection : TCP socket
 
-    %% Relacje silnika
-    CheckersEngine ..|> GameEngine
-    CheckersEngine *-- "1" Board
-    CheckersEngine *-- "1" MoveValidator
+    %% --- Relacje silnika ---
+    GameEngine <|.. CheckersEngine
+    BoardSnapshot <|.. ArrayBoardSnapshot
+    CheckersEngine *-- Board
+    CheckersEngine *-- MoveValidator
     CheckersEngine --> PlayerColor : currentTurn
     CheckersEngine ..> ArrayBoardSnapshot : creates
     CheckersEngine ..> MoveResult : returns
-    Board *-- "64" Field
-    Field o-- "0..1" Piece
+    Board *-- Field : 64 fields
+    Field o-- Piece : 0..1
     Piece --> PlayerColor
     Piece --> PieceType
     MoveValidator ..> Board
     MoveValidator ..> PieceType
-    ArrayBoardSnapshot ..|> BoardSnapshot
     ArrayBoardSnapshot ..> Board
-    Move *-- "2" Position
-    MoveResult o-- "0..1" BoardSnapshot
+    Move *-- Position : from and to
+    MoveResult o-- BoardSnapshot
+```
