@@ -1,6 +1,5 @@
 package com.checkers.net;
 
-import com.checkers.core.PlayerColor;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -9,6 +8,8 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
+
+import com.checkers.core.PlayerColor;
 
 public class CheckersClient {
 
@@ -73,7 +74,7 @@ public class CheckersClient {
         } else if ("WAITING".equals(line)) {
             System.out.println("Czekamy na drugiego gracza...");
         } else if (line.startsWith("START ")) {
-            String[] parts = line.split("\\s+");
+            String[] parts = line.split(" ", 3);
             if (parts.length >= 3) {
                 currentTurn = PlayerColor.valueOf(parts[1]);
                 System.out.println("=== GRA ROZPOCZĘTA ===");
@@ -81,7 +82,7 @@ public class CheckersClient {
                 printTurnPrompt();
             }
         } else if (line.startsWith("STATE ")) {
-            String[] parts = line.split("\\s+");
+            String[] parts = line.split(" ", 3);
             if (parts.length >= 3) {
                 currentTurn = PlayerColor.valueOf(parts[1]);
                 System.out.println(ConsoleBoardRenderer.render(parts[2]));

@@ -7,6 +7,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
+import com.checkers.core.CheckersEngine;
 import com.checkers.core.GameEngine;
 import com.checkers.core.PlayerColor;
 
@@ -14,6 +15,7 @@ public class CheckersServer {
     private final int port;
     private final Supplier<GameEngine> engineSupplier;
     private final ExecutorService pool = Executors.newCachedThreadPool();
+    private volatile ServerSocket serverSocket;
 
     public CheckersServer(int port, Supplier<GameEngine> engineSupplier) {
         this.port = port;
@@ -22,6 +24,7 @@ public class CheckersServer {
 
     public void start() throws IOException {
         try (ServerSocket serverSocket = new ServerSocket(port)) {
+            this.serverSocket = serverSocket;
             System.out.println("Serwer warcabów nasłuchuje na porcie " + serverSocket.getLocalPort());
             while (!serverSocket.isClosed()) {
                 Socket s1 = serverSocket.accept();
@@ -42,6 +45,17 @@ public class CheckersServer {
         }
     }
 
+    public void stop() {
+        ServerSocket ss = this.serverSocket;
+        if (ss != null && !ss.isClosed()) {
+            try {
+                ss.close();
+            } catch (IOException ignored) {
+            }
+        }
+        pool.shutdownNow();
+    }
+
     private void listenClient(GameSession session, PlayerColor color, ClientConnection conn) {
         try {
             String line;
@@ -56,7 +70,7 @@ public class CheckersServer {
 
     public static void main(String[] args) throws IOException {
         int port = (args.length > 0) ? Integer.parseInt(args[0]) : 50000;
-        CheckersServer server = new CheckersServer(port, StubGameEngine::new);
+        CheckersServer server = new CheckersServer(port, CheckersEngine::new);
         server.start();
     }
 }
