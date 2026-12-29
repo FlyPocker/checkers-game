@@ -1,5 +1,7 @@
 package com.checkers.core;
 
+import java.util.Objects;
+
 public class Position {
     private final int row;
     private final int col;
@@ -39,5 +41,22 @@ public class Position {
         char colChar = (char) ('A' + col);
         char rowChar = (char) ('1' + row);
         return "" + colChar + rowChar;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Position position)) return false;
+        return row == position.row && col == position.col;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(row, col);
+    }
+
+    @Override
+    public String toString() {
+        return toNotation();
     }
 }

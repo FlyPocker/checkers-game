@@ -1,5 +1,8 @@
 package com.checkers.core;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class Board {
     public static final int SIZE = 8;
     private final Field[][] fields;
@@ -84,5 +87,17 @@ public class Board {
     public boolean hasPieceOfColor(int row, int col, PlayerColor color) {
         Piece piece = getPieceAt(row, col);
         return piece != null && piece.getColor() == color;
+    }
+
+    public List<Position> getPiecesPositions(PlayerColor color) {
+        List<Position> positions = new ArrayList<>();
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                if (hasPieceOfColor(row, col, color)) {
+                    positions.add(new Position(row, col));
+                }
+            }
+        }
+        return positions;
     }
 }

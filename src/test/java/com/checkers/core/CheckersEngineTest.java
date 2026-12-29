@@ -74,41 +74,43 @@ class CheckersEngineTest {
     @Nested
     class SingleCaptureTests {
 
-        @Test
+@Test
         void shouldAllowSingleCaptureForwardAndBackward() {
             Board customBoard = new Board();
-            customBoard.placePiece(2, 2, new Piece(PlayerColor.WHITE, PieceType.MAN)); // C3
-            customBoard.placePiece(3, 3, new Piece(PlayerColor.BLACK, PieceType.MAN)); // D4
+            customBoard.placePiece(2, 4, new Piece(PlayerColor.WHITE, PieceType.MAN)); // E3
             customBoard.placePiece(3, 5, new Piece(PlayerColor.BLACK, PieceType.MAN)); // F4
+            customBoard.placePiece(3, 7, new Piece(PlayerColor.BLACK, PieceType.MAN)); // H4 (przy krawędzi — brak dalszego bicia dla białych)
             CheckersEngine customEngine = new CheckersEngine(customBoard, PlayerColor.WHITE);
 
-            // Bicie do przodu: C3-E5 zbija D4
-            MoveResult forwardCapture = customEngine.applyMove(PlayerColor.WHITE, Move.fromNotation("C3-E5"));
+            // Bicie do przodu: E3-G5 zbija F4 (pojedyncze bicie, bo H4 stoi na krawędzi)
+            MoveResult forwardCapture = customEngine.applyMove(PlayerColor.WHITE, Move.fromNotation("E3-G5"));
             assertTrue(forwardCapture.isValid());
-            assertEquals('.', forwardCapture.getBoard().pieceAt(2, 2)); // C3 puste
-            assertEquals('.', forwardCapture.getBoard().pieceAt(3, 3)); // D4 zbity
-            assertEquals('w', forwardCapture.getBoard().pieceAt(4, 4)); // E5 biały
+            assertFalse(forwardCapture.isCaptureInProgress());
+            assertEquals('.', forwardCapture.getBoard().pieceAt(2, 4)); // E3 puste
+            assertEquals('.', forwardCapture.getBoard().pieceAt(3, 5)); // F4 zbity
+            assertEquals('w', forwardCapture.getBoard().pieceAt(4, 6)); // G5 biały
 
-            // Bicie do tyłu dla czarnych: F4-D6
-            MoveResult backwardCapture = customEngine.applyMove(PlayerColor.BLACK, Move.fromNotation("F4-D6"));
+            // Bicie do tyłu dla czarnych: H4-F6 zbija G5
+            MoveResult backwardCapture = customEngine.applyMove(PlayerColor.BLACK, Move.fromNotation("H4-F6"));
             assertTrue(backwardCapture.isValid());
-            assertEquals('.', backwardCapture.getBoard().pieceAt(3, 5)); // F4 puste
-            assertEquals('.', backwardCapture.getBoard().pieceAt(4, 4)); // E5 zbity
-            assertEquals('b', backwardCapture.getBoard().pieceAt(5, 3)); // D6 czarny
+            assertEquals('.', backwardCapture.getBoard().pieceAt(3, 7)); // H4 puste
+            assertEquals('.', backwardCapture.getBoard().pieceAt(4, 6)); // G5 zbity
+            assertEquals('b', backwardCapture.getBoard().pieceAt(5, 5)); // F6 czarny
         }
 
         @Test
-        void shouldNotEnforceMandatoryCaptureInIteration1() {
+        void shouldEnforceMandatoryCapture() {
             Board customBoard = new Board();
             customBoard.placePiece(2, 2, new Piece(PlayerColor.WHITE, PieceType.MAN)); // C3 (ma bicie D4->E5)
             customBoard.placePiece(3, 3, new Piece(PlayerColor.BLACK, PieceType.MAN)); // D4
             CheckersEngine customEngine = new CheckersEngine(customBoard, PlayerColor.WHITE);
 
-            // Zwykły ruch C3-B4 musi być dozwolony mimo dostępnego bicia
+            // Zwykły ruch C3-B4 musi zostać odrzucony przy dostępnym biciu (Zasada 6)
             MoveResult normalMove = customEngine.applyMove(PlayerColor.WHITE, Move.fromNotation("C3-B4"));
-            assertTrue(normalMove.isValid());
-            assertEquals('w', normalMove.getBoard().pieceAt(3, 1));
-            assertEquals('b', normalMove.getBoard().pieceAt(3, 3));
+            assertFalse(normalMove.isValid());
+            assertEquals('w', customEngine.getBoardSnapshot().pieceAt(2, 2)); // C3 bez zmian
+            assertEquals('b', customEngine.getBoardSnapshot().pieceAt(3, 3)); // D4 bez zmian
+            assertEquals(PlayerColor.WHITE, customEngine.getCurrentTurn());
         }
 
         @Test

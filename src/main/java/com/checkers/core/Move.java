@@ -1,5 +1,7 @@
 package com.checkers.core;
 
+import java.util.Objects;
+
 public class Move {
     private final Position from;
     private final Position to;
@@ -26,5 +28,26 @@ public class Move {
             throw new IllegalArgumentException("Oczekiwano formatu A3-B4, otrzymano: " + moveText);
         }
         return new Move(Position.fromNotation(parts[0]), Position.fromNotation(parts[1]));
+    }
+
+    public String toNotation() {
+        return from.toNotation() + "-" + to.toNotation();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Move move)) return false;
+        return Objects.equals(from, move.from) && Objects.equals(to, move.to);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(from, to);
+    }
+
+    @Override
+    public String toString() {
+        return toNotation();
     }
 }
